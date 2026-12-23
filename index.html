@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tharun | AI/ML Engineer, Data Analyst &amp; GenAI Developer</title>
+    <meta
+      name="description"
+      content="Personal portfolio of Tharun, a Computer Science and Engineering student specializing in AI and Machine Learning, Data Science, Data Analytics and Generative AI."
+    />
+    <meta name="author" content="Tharun" />
+    <meta
+      name="keywords"
+      content="Tharun, AI/ML Engineer, Data Analyst, GenAI Developer, Data Scientist, Machine Learning, Generative AI, Kuppam Engineering College, Portfolio"
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0B0912" />
+
+    <!-- Canonical URL placeholder: uncomment and set your real deployment domain once live -->
+    <!-- <link rel="canonical" href="https://YOUR-DOMAIN-HERE/" /> -->
+
+    <!-- Open Graph / Social Sharing Metadata -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Tharun | AI/ML Engineer, Data Analyst &amp; GenAI Developer" />
+    <meta
+      property="og:description"
+      content="Personal portfolio of Tharun, a Computer Science and Engineering student specializing in AI and Machine Learning, Data Science, Data Analytics and Generative AI."
+    />
+    <meta property="og:image" content="/images/og-placeholder.svg" />
+    <meta property="og:image:alt" content="Tharun — AI/ML Engineer, Data Analyst &amp; GenAI Developer portfolio preview" />
+
+    <!-- Twitter / X Card Metadata -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Tharun | AI/ML Engineer, Data Analyst &amp; GenAI Developer" />
+    <meta
+      name="twitter:description"
+      content="Personal portfolio of Tharun, a Computer Science and Engineering student specializing in AI and Machine Learning, Data Science, Data Analytics and Generative AI."
+    />
+    <meta name="twitter:image" content="/images/og-placeholder.svg" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Fonts (preconnect + display=swap) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- No-flash theme bootstrap (defaults to dark) -->
+    <script>
+      ;(() => {
+        try {
+          const stored = localStorage.getItem('tharun-portfolio-theme')
+          const theme = stored === 'light' || stored === 'dark' ? stored : 'dark'
+          document.documentElement.classList.toggle('dark', theme === 'dark')
+          document.documentElement.style.colorScheme = theme
+        } catch {
+          document.documentElement.classList.add('dark')
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

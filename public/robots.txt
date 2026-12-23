@@ -1,0 +1,7 @@
+# Robots configuration for Tharun's portfolio
+# Once deployed to a real domain, uncomment and update the Sitemap URL below.
+
+User-agent: *
+Allow: /
+
+# Sitemap: https://YOUR-DOMAIN-HERE/sitemap.xml

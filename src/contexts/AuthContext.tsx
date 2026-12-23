@@ -1,0 +1,166 @@
+import type { Session, User } from '@supabase/supabase-js'
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
+import { isSupabaseConfigured, supabase } from '../lib/supabase'
+
+export interface AuthContextValue {
+  session: Session | null
+  user: User | null
+  isAdmin: boolean
+  loading: boolean
+  configured: boolean
+  authError: string | null
+  signIn: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
+  signOut: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+async function checkAdminAllowlist(userId: string): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase
+    .from('admin_users')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (error) return false
+  return Boolean(data?.user_id)
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [loading, setLoading] = useState(isSupabaseConfigured)
+  const [authError, setAuthError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!supabase) {
+      setLoading(false)
+      return
+    }
+
+    let active = true
+
+    const hydrate = async (nextSession: Session | null) => {
+      if (!active) return
+      setSession(nextSession)
+      if (!nextSession?.user) {
+        setIsAdmin(false)
+        setLoading(false)
+        return
+      }
+
+      const allowed = await checkAdminAllowlist(nextSession.user.id)
+      if (!active) return
+
+      if (!allowed) {
+        setAuthError(
+          'This account is not listed in public.admin_users. Only authorized administrators may access the dashboard.',
+        )
+        setIsAdmin(false)
+        await supabase?.auth.signOut()
+        setSession(null)
+      } else {
+        setAuthError(null)
+        setIsAdmin(true)
+      }
+      setLoading(false)
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      void hydrate(data.session)
+    })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      void hydrate(nextSession)
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  const signIn = useCallback(
+    async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!supabase) {
+        return {
+          ok: false,
+          error:
+            'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env first.',
+        }
+      }
+
+      setAuthError(null)
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      })
+
+      if (error || !data.user) {
+        const message = error?.message || 'Invalid email or password.'
+        setAuthError(message)
+        return { ok: false, error: message }
+      }
+
+      const allowed = await checkAdminAllowlist(data.user.id)
+      if (!allowed) {
+        await supabase.auth.signOut()
+        const message =
+          'Unauthorized: This user is not registered as an administrator in public.admin_users.'
+        setAuthError(message)
+        setIsAdmin(false)
+        setSession(null)
+        return { ok: false, error: message }
+      }
+
+      setSession(data.session)
+      setIsAdmin(true)
+      return { ok: true }
+    },
+    [],
+  )
+
+  const signOut = useCallback(async () => {
+    if (supabase) {
+      await supabase.auth.signOut()
+    }
+    setSession(null)
+    setIsAdmin(false)
+    setAuthError(null)
+  }, [])
+
+  return (
+    <AuthContext.Provider
+      value={{
+        session,
+        user: session?.user ?? null,
+        isAdmin,
+        loading,
+        configured: isSupabaseConfigured,
+        authError,
+        signIn,
+        signOut,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext)
+  if (!ctx) {
+    throw new Error('useAuth must be used inside <AuthProvider>')
+  }
+  return ctx
+}

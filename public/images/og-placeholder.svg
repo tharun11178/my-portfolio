@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#0B0912" />
+  <circle cx="960" cy="140" r="280" fill="url(#glowA)" />
+  <circle cx="220" cy="520" r="240" fill="url(#glowB)" />
+  <rect x="44" y="44" width="1112" height="542" rx="28" fill="#171321" fill-opacity="0.72" stroke="#A855F7" stroke-opacity="0.35" stroke-width="2" />
+  <rect x="96" y="128" width="76" height="76" rx="18" fill="#A855F7" fill-opacity="0.18" stroke="#C084FC" stroke-opacity="0.55" stroke-width="2" />
+  <text x="134" y="179" text-anchor="middle" fill="#C084FC" font-family="ui-monospace, Consolas, monospace" font-size="38" font-weight="700">T</text>
+  <text x="96" y="292" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" letter-spacing="-2">THARUN.</text>
+  <text x="96" y="362" fill="url(#textGrad)" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="600">AI/ML Engineer | Data Analyst | GenAI Developer</text>
+  <text x="96" y="424" fill="#A1A1AA" font-family="system-ui, -apple-system, sans-serif" font-size="24">B.Tech CSE (AI &amp; ML) · Kuppam Engineering College · 2027</text>
+  <text x="96" y="518" fill="#A1A1AA" font-family="ui-monospace, Consolas, monospace" font-size="18">Social preview placeholder — replace with a custom OG PNG/JPG if desired</text>
+  <defs>
+    <radialGradient id="glowA" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(960 140) rotate(90) scale(280)">
+      <stop stop-color="#A855F7" stop-opacity="0.35" />
+      <stop offset="1" stop-color="#A855F7" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowB" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(220 520) rotate(90) scale(240)">
+      <stop stop-color="#C084FC" stop-opacity="0.22" />
+      <stop offset="1" stop-color="#C084FC" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="textGrad" x1="96" y1="340" x2="900" y2="340" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C084FC" />
+      <stop offset="1" stop-color="#A855F7" />
+    </linearGradient>
+  </defs>
+</svg>
