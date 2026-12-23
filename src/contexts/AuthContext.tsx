@@ -22,16 +22,39 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-async function checkAdminAllowlist(userId: string): Promise<boolean> {
-  if (!supabase) return false
+async function checkAdminAllowlist(
+  userId: string,
+): Promise<{ allowed: boolean; reason?: string }> {
+  if (!supabase) return { allowed: false, reason: 'Supabase is not configured.' }
   const { data, error } = await supabase
     .from('admin_users')
     .select('user_id')
     .eq('user_id', userId)
     .maybeSingle()
 
-  if (error) return false
-  return Boolean(data?.user_id)
+  if (error) {
+    if (error.code === 'PGRST205' || /could not find the table/i.test(error.message)) {
+      return {
+        allowed: false,
+        reason:
+          'Database setup incomplete: table public.admin_users does not exist yet. Run supabase/migrations/001_portfolio_cms_schema.sql through 003, then register your user UUID in supabase/local/004_register_admin.sql.',
+      }
+    }
+    return {
+      allowed: false,
+      reason: `Unable to verify administrator role: ${error.message}`,
+    }
+  }
+
+  if (!data?.user_id) {
+    return {
+      allowed: false,
+      reason:
+        'Unauthorized: This user is not registered as an administrator in public.admin_users.',
+    }
+  }
+
+  return { allowed: true }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -57,12 +80,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      const allowed = await checkAdminAllowlist(nextSession.user.id)
+      const check = await checkAdminAllowlist(nextSession.user.id)
       if (!active) return
 
-      if (!allowed) {
+      if (!check.allowed) {
         setAuthError(
-          'This account is not listed in public.admin_users. Only authorized administrators may access the dashboard.',
+          check.reason ??
+            'This account is not listed in public.admin_users. Only authorized administrators may access the dashboard.',
         )
         setIsAdmin(false)
         await supabase?.auth.signOut()
@@ -112,10 +136,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: message }
       }
 
-      const allowed = await checkAdminAllowlist(data.user.id)
-      if (!allowed) {
+      const check = await checkAdminAllowlist(data.user.id)
+      if (!check.allowed) {
         await supabase.auth.signOut()
         const message =
+          check.reason ??
           'Unauthorized: This user is not registered as an administrator in public.admin_users.'
         setAuthError(message)
         setIsAdmin(false)
