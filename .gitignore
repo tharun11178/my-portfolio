@@ -17,6 +17,9 @@ dist-ssr
 .env.*
 !.env.example
 
+# Local-only Supabase admin scripts (contains personal admin email/UUID)
+supabase/local/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
