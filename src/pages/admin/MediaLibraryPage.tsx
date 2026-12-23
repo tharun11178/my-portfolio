@@ -1,4 +1,4 @@
-import { Check, Copy, FileText, Loader2, Trash2 } from 'lucide-react'
+import { Check, Copy, ExternalLink, FileText, Loader2, Lock, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import {
   AdminEmptyState,
@@ -9,7 +9,13 @@ import {
   FileUploadButton,
 } from '../../components/admin/AdminUi'
 import { listRows, updateRow } from '../../services/cmsService'
-import { deleteMediaAsset, formatFileSize, uploadMediaAsset } from '../../services/storageService'
+import {
+  createSignedMediaUrl,
+  deleteMediaAsset,
+  formatFileSize,
+  isPrivateBucket,
+  uploadMediaAsset,
+} from '../../services/storageService'
 import { type CmsMediaAsset, MEDIA_FOLDERS, type MediaFolder } from '../../types/cms'
 
 export function MediaLibraryPage() {
@@ -69,7 +75,26 @@ export function MediaLibraryPage() {
     }
   }
 
+  const openPrivateAsset = async (asset: CmsMediaAsset) => {
+    try {
+      const signed = await createSignedMediaUrl(asset, 300)
+      window.open(signed, '_blank', 'noopener,noreferrer')
+    } catch (err: unknown) {
+      setToast({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Unable to open private file.',
+      })
+    }
+  }
+
   const copyUrl = async (asset: CmsMediaAsset) => {
+    if (!asset.public_url) {
+      setToast({
+        type: 'error',
+        message: 'Private asset has no permanent public URL. Use "Open (Signed)" instead.',
+      })
+      return
+    }
     try {
       await navigator.clipboard.writeText(asset.public_url)
       setCopiedId(asset.id)
@@ -135,10 +160,18 @@ export function MediaLibraryPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((asset) => {
             const isImage = asset.mime_type.startsWith('image/')
+            const isPrivate = isPrivateBucket(asset.bucket) || !asset.public_url
             return (
               <div key={asset.id} className="overflow-hidden rounded-2xl border border-border-subtle bg-card">
-                <div className="flex aspect-[16/10] items-center justify-center overflow-hidden border-b border-border-subtle bg-bg">
-                  {isImage ? (
+                <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden border-b border-border-subtle bg-bg">
+                  {isPrivate ? (
+                    <div className="text-center">
+                      <Lock className="mx-auto h-8 w-8 text-accent-secondary" aria-hidden="true" />
+                      <p className="mt-1.5 font-mono text-[10px] text-muted uppercase">
+                        Private Asset ({asset.bucket})
+                      </p>
+                    </div>
+                  ) : isImage ? (
                     <img src={asset.public_url} alt={asset.label} loading="lazy" className="h-full w-full object-cover" />
                   ) : (
                     <div className="text-center">
@@ -155,18 +188,29 @@ export function MediaLibraryPage() {
                     className="w-full rounded-lg border border-transparent bg-bg px-2 py-1 text-xs font-medium text-foreground focus:border-accent focus:outline-none"
                   />
                   <div className="flex items-center justify-between text-[11px] text-muted">
-                    <span className="capitalize">{asset.folder}</span>
+                    <span className="capitalize">{asset.folder} · {asset.bucket}</span>
                     <span className="font-mono">{formatFileSize(asset.size_bytes)}</span>
                   </div>
                   <div className="flex items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => void copyUrl(asset)}
-                      className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border-subtle bg-bg text-xs text-foreground hover:border-border-strong"
-                    >
-                      {copiedId === asset.id ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedId === asset.id ? 'Copied' : 'Copy URL'}
-                    </button>
+                    {isPrivate ? (
+                      <button
+                        type="button"
+                        onClick={() => void openPrivateAsset(asset)}
+                        className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border-strong bg-accent-soft text-xs text-accent-secondary hover:bg-accent/20"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        Open (Signed)
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void copyUrl(asset)}
+                        className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border-subtle bg-bg text-xs text-foreground hover:border-border-strong"
+                      >
+                        {copiedId === asset.id ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedId === asset.id ? 'Copied' : 'Copy URL'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(asset)}

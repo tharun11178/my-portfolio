@@ -21,6 +21,7 @@ import {
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import { clearPublicPortfolioCache } from '../../contexts/PortfolioDataContext'
 import { cn } from '../../utils/cn'
 
 const SIDEBAR_ITEMS = [
@@ -105,6 +106,7 @@ export function AdminLayout() {
           href="/"
           target="_blank"
           rel="noreferrer"
+          onClick={() => clearPublicPortfolioCache()}
           className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-border-strong hover:text-accent-secondary"
         >
           <span>View Public Site</span>

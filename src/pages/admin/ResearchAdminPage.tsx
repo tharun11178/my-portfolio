@@ -165,9 +165,14 @@ export function ResearchAdminPage() {
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={async () => {
-                  const next: PublishStatus = item.status === 'published' ? 'draft' : 'published'
-                  const u = await setRowStatus<CmsResearch>('research', item.id, next)
-                  setItems((p) => p.map((x) => (x.id === u.id ? u : x)))
+                  try {
+                    const next: PublishStatus = item.status === 'published' ? 'draft' : 'published'
+                    const u = await setRowStatus<CmsResearch>('research', item.id, next)
+                    setItems((p) => p.map((x) => (x.id === u.id ? u : x)))
+                    setToast({ type: 'success', message: `Marked ${next}.` })
+                  } catch (err: unknown) {
+                    setToast({ type: 'error', message: err instanceof Error ? err.message : 'Status update failed.' })
+                  }
                 }} className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border-strong bg-accent-soft px-3 text-xs text-accent-secondary">
                   {item.status === 'published' ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                   {item.status === 'published' ? 'Unpublish' : 'Publish'}
@@ -231,11 +236,16 @@ export function ResearchAdminPage() {
         onConfirm={async () => {
           if (!deleteTarget) return
           setDeleting(true)
-          await deleteRow('research', deleteTarget.id)
-          setItems((p) => p.filter((x) => x.id !== deleteTarget.id))
-          setDeleteTarget(null)
-          setDeleting(false)
-          setToast({ type: 'success', message: 'Deleted.' })
+          try {
+            await deleteRow('research', deleteTarget.id)
+            setItems((p) => p.filter((x) => x.id !== deleteTarget.id))
+            setDeleteTarget(null)
+            setToast({ type: 'success', message: 'Deleted.' })
+          } catch (err: unknown) {
+            setToast({ type: 'error', message: err instanceof Error ? err.message : 'Delete failed.' })
+          } finally {
+            setDeleting(false)
+          }
         }}
       />
       <AdminToast toast={toast} onDismiss={() => setToast(null)} />

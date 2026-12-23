@@ -1,34 +1,96 @@
 import { requireSupabase, STORAGE_BUCKET } from '../lib/supabase'
 import type { CmsMediaAsset, MediaFolder, PublishStatus } from '../types/cms'
 
+export interface BucketPolicy {
+  bucket: string
+  isPublic: boolean
+  maxBytes: number
+  allowedMimeTypes: readonly string[]
+}
+
+/**
+ * Mirrors `supabase/migrations/001_portfolio_cms_schema.sql` and
+ * `supabase/migrations/003_storage_buckets_and_hardening.sql`.
+ *
+ * `certificates` is intentionally PRIVATE: public visitors cannot browse or
+ * read arbitrary certificate files without a short-lived signed URL.
+ */
+export const FOLDER_BUCKET_POLICIES: Record<MediaFolder, BucketPolicy> = {
+  profile: {
+    bucket: 'profile-images',
+    isPublic: true,
+    maxBytes: 5 * 1024 * 1024, // 5 MB
+    allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+  },
+  projects: {
+    bucket: 'project-images',
+    isPublic: true,
+    maxBytes: 10 * 1024 * 1024, // 10 MB
+    allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+  },
+  certificates: {
+    bucket: 'certificates',
+    isPublic: false, // PRIVATE bucket
+    maxBytes: 10 * 1024 * 1024, // 10 MB
+    allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+  },
+  research: {
+    bucket: 'research-papers',
+    isPublic: true,
+    maxBytes: 20 * 1024 * 1024, // 20 MB
+    allowedMimeTypes: ['application/pdf'],
+  },
+  resumes: {
+    bucket: 'resumes',
+    isPublic: true,
+    maxBytes: 5 * 1024 * 1024, // 5 MB
+    allowedMimeTypes: ['application/pdf'],
+  },
+  general: {
+    bucket: STORAGE_BUCKET,
+    isPublic: true,
+    maxBytes: 10 * 1024 * 1024, // 10 MB
+    allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+  },
+}
+
 export const ALLOWED_MIME_TYPES = [
   'image/jpeg',
   'image/png',
   'image/webp',
-  'image/svg+xml',
   'application/pdf',
 ] as const
 
-export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024 // 10 MB
+export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024 // 10 MB default
+
+export function isPrivateBucket(bucket: string): boolean {
+  return bucket === 'certificates'
+}
 
 export function validateUploadFile(
   file: File,
   kind: 'any' | 'image' | 'pdf' = 'any',
+  folder?: MediaFolder,
 ): string | null {
-  if (file.size > MAX_FILE_SIZE_BYTES) {
-    return `File exceeds 10 MB limit (${(file.size / 1024 / 1024).toFixed(1)} MB).`
+  const policy = folder ? FOLDER_BUCKET_POLICIES[folder] : null
+  const maxBytes = policy?.maxBytes ?? MAX_FILE_SIZE_BYTES
+  const allowed = policy?.allowedMimeTypes ?? ALLOWED_MIME_TYPES
+
+  if (file.size > maxBytes) {
+    const maxMb = (maxBytes / (1024 * 1024)).toFixed(0)
+    return `File exceeds ${maxMb} MB limit for "${folder ?? 'uploads'}" (${(file.size / 1024 / 1024).toFixed(1)} MB).`
   }
 
   if (kind === 'image' && !file.type.startsWith('image/')) {
-    return 'Please select a valid image file (JPEG, PNG, WebP, or SVG).'
+    return 'Please select a valid image file (JPEG, PNG, or WebP).'
   }
 
   if (kind === 'pdf' && file.type !== 'application/pdf') {
     return 'Please select a valid PDF file.'
   }
 
-  if (!ALLOWED_MIME_TYPES.includes(file.type as (typeof ALLOWED_MIME_TYPES)[number])) {
-    return 'Unsupported file type. Allowed: JPEG, PNG, WebP, SVG, and PDF.'
+  if (!allowed.includes(file.type)) {
+    return `Unsupported file type (${file.type || 'unknown'}). Allowed: JPEG, PNG, WebP, and PDF (restricted by folder).`
   }
 
   return null
@@ -52,31 +114,34 @@ export async function uploadMediaAsset(
     kind?: 'any' | 'image' | 'pdf'
   },
 ): Promise<CmsMediaAsset> {
-  const validationError = validateUploadFile(file, options.kind ?? 'any')
+  const validationError = validateUploadFile(file, options.kind ?? 'any', options.folder)
   if (validationError) {
     throw new Error(validationError)
   }
 
   const client = requireSupabase()
+  const policy = FOLDER_BUCKET_POLICIES[options.folder]
+  const targetBucket = policy.bucket
   const safeName = sanitizeFileName(file.name) || 'asset'
   const storagePath = `${options.folder}/${Date.now()}-${safeName}`
 
   const { error: uploadError } = await client.storage
-    .from(STORAGE_BUCKET)
+    .from(targetBucket)
     .upload(storagePath, file, {
       contentType: file.type,
       upsert: false,
     })
 
   if (uploadError) {
-    throw new Error(`Storage upload failed: ${uploadError.message}`)
+    throw new Error(`Storage upload failed (${targetBucket}): ${uploadError.message}`)
   }
 
-  const {
-    data: { publicUrl },
-  } = client.storage.from(STORAGE_BUCKET).getPublicUrl(storagePath)
+  // For private buckets, store an empty public_url so unauthenticated visitors never receive a public URL.
+  // Admin previews use short-lived signed URLs via `createSignedMediaUrl`.
+  const publicUrl = policy.isPublic
+    ? client.storage.from(targetBucket).getPublicUrl(storagePath).data.publicUrl
+    : ''
 
-  // If setting as active resume, unset any previously active resume first
   if (options.folder === 'resumes' && options.isActiveResume) {
     await client
       .from('media_assets')
@@ -89,25 +154,49 @@ export async function uploadMediaAsset(
     .from('media_assets')
     .insert({
       label: options.label?.trim() || file.name,
-      bucket: STORAGE_BUCKET,
+      bucket: targetBucket,
       storage_path: storagePath,
       public_url: publicUrl,
       folder: options.folder,
       mime_type: file.type,
       size_bytes: file.size,
-      status: options.status ?? 'published',
+      status: options.status ?? (policy.isPublic ? 'published' : 'draft'),
       is_active_resume: Boolean(options.isActiveResume),
     })
     .select()
     .single()
 
   if (dbError) {
-    // Clean up orphaned storage file if metadata insert fails
-    await client.storage.from(STORAGE_BUCKET).remove([storagePath])
+    await client.storage.from(targetBucket).remove([storagePath])
     throw new Error(`Failed to record media metadata: ${dbError.message}`)
   }
 
+  try {
+    window.sessionStorage.removeItem('tharun-portfolio-public-cms-v1')
+  } catch {
+    // Ignore storage errors
+  }
+
   return data as CmsMediaAsset
+}
+
+/**
+ * Generates a short-lived signed URL for private storage assets (admin-only under RLS).
+ */
+export async function createSignedMediaUrl(
+  asset: Pick<CmsMediaAsset, 'bucket' | 'storage_path'>,
+  expiresInSeconds = 300,
+): Promise<string> {
+  const client = requireSupabase()
+  const { data, error } = await client.storage
+    .from(asset.bucket)
+    .createSignedUrl(asset.storage_path, expiresInSeconds)
+
+  if (error || !data?.signedUrl) {
+    throw new Error(`Could not create signed URL: ${error?.message ?? 'unknown error'}`)
+  }
+
+  return data.signedUrl
 }
 
 export async function deleteMediaAsset(asset: CmsMediaAsset): Promise<void> {
@@ -128,6 +217,20 @@ export async function deleteMediaAsset(asset: CmsMediaAsset): Promise<void> {
 
   if (dbError) {
     throw new Error(`Database delete failed: ${dbError.message}`)
+  }
+
+  // Keep primary profile's active_resume_url consistent if the active resume was removed
+  if (asset.folder === 'resumes' && asset.is_active_resume) {
+    await client
+      .from('profiles')
+      .update({ active_resume_url: '/resume.pdf', active_resume_media_id: null })
+      .eq('slug', 'primary')
+  }
+
+  try {
+    window.sessionStorage.removeItem('tharun-portfolio-public-cms-v1')
+  } catch {
+    // Ignore storage errors
   }
 }
 
@@ -157,7 +260,6 @@ export async function setActiveResumeAsset(assetId: string): Promise<CmsMediaAss
 
   const resume = data as CmsMediaAsset
 
-  // Also sync active resume URL on the primary profile record
   await client
     .from('profiles')
     .update({
@@ -165,6 +267,12 @@ export async function setActiveResumeAsset(assetId: string): Promise<CmsMediaAss
       active_resume_media_id: resume.id,
     })
     .eq('slug', 'primary')
+
+  try {
+    window.sessionStorage.removeItem('tharun-portfolio-public-cms-v1')
+  } catch {
+    // Ignore storage errors
+  }
 
   return resume
 }

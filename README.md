@@ -1,69 +1,42 @@
-# Tharun — Personal Portfolio
+# Tharun — Personal Portfolio & Dynamic CMS
 
-A modern, responsive personal portfolio website for **Tharun** (`AI/ML Engineer | Data Analyst | GenAI Developer | Data Scientist`), B.Tech Computer Science and Engineering (AI & ML), Kuppam Engineering College (Class of 2027).
+Personal portfolio website for **Tharun** (`AI/ML Engineer | Data Analyst | GenAI Developer | Data Scientist`), B.Tech Computer Science and Engineering (AI & ML), Kuppam Engineering College (Class of 2027).
 
-## Features
+GitHub: [`https://github.com/tharun11178`](https://github.com/tharun11178)
 
-- **Dark Futuristic Theme + Light Mode** — `#0B0912` dark base, `#171321` card surfaces, `#A855F7` / `#C084FC` purple accents, glassmorphism, no-flash initialization, and persistent `localStorage` preference.
-- **Smooth Animations** — Built with Motion for React and respects `prefers-reduced-motion` via `<MotionConfig reducedMotion="user">`.
-- **Responsive Navigation** — Sticky glass header (`THARUN.`), active section indicator, desktop nav (`>= 1024px`), and accessible mobile/tablet drawer.
-- **All Portfolio Sections**:
-  1. Home (Animated Hero + About, Featured Project Slots, Tech, and Contact previews)
-  2. About Me (Bio, Career & Technical Interests, Real-photo placeholder, 6-step Learning Journey timeline)
-  3. Technical Skills (7 categories, 40 technologies, qualitative 3-level editable filter system — no arbitrary percentage bars)
-  4. Experience (Vertical timeline with `Vault Sphere` and `Learn Square IT` internships)
-  5. Projects Showcase (Multi-category dynamic filtering + accessible 12-part detail modal with focus restoration)
-  6. GitHub Integration (Live public profile, repos with search/filters, language distribution, recent events, and separately attributed collaborative project block)
-  7. Research & Publications (Research interests, status legend, expandable `AMG-DM` entry)
-  8. Achievements & Hackathons (Status filter tabs clearly separating registrations/pending items from awards)
-  9. Education (Academic timeline for B.Tech CSE (AI & ML) with CGPA/coursework/subjects/achievements placeholders)
-  10. Contact (Validated EmailJS-backed contact form with honeypot spam check + social links)
-- **Performance & Code Splitting** — Below-the-fold sections are lazy-loaded via `React.lazy` + `Suspense`, and GitHub REST responses are cached for 10 minutes in `sessionStorage`.
-- **SEO & Accessibility** — Open Graph and Twitter Card tags, placeholder social image, `robots.txt`, `sitemap.xml` placeholder, semantic landmarks, skip link, keyboard-accessible modal with focus management, ARIA progress bars, and `focus-visible` rings.
+## Architecture
 
-## Technology Stack
+- **Public Portfolio (`/`)** — React + TypeScript + Vite + Tailwind CSS v4 + Motion + Lucide React. Reads **only published** records from Supabase when configured (with automatic fallback to `src/data/*`).
+- **Private Admin CMS (`/admin/login`, `/admin/*`)** — Lazy-loaded dashboard protected by Supabase Auth, `public.admin_users` allowlist, and PostgreSQL Row Level Security (RLS).
+- **Backend** — Supabase (Auth, PostgreSQL, Storage).
+- **Deployment Target** — Vercel (`vercel.json` configured with SPA rewrites and security headers).
 
-- **Framework**: React 19 + TypeScript 7
-- **Build Tool**: Vite 8
-- **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`)
-- **Animations**: Motion (`motion/react`)
-- **Icons**: Lucide React + custom inline brand SVGs
-- **Email Delivery**: `@emailjs/browser`
-- **Deployment Target**: Vercel (`vercel.json` included)
+## Sections & Features
 
-## Project Structure
+### Public Website
+1. **Home** — Animated hero, real-photo placeholder, rotating role focus, resume download, About/Projects/Tech/Contact previews.
+2. **About Me** — Bio, career & technical interests, 6-milestone development journey timeline.
+3. **Technical Skills** — 7 categories / 40 technologies with qualitative 3-level filters (no percentage bars).
+4. **Experience** — Vertical timeline (`Vault Sphere`, `Learn Square IT`).
+5. **Projects Showcase** — Multi-category dynamic filtering + accessible 12-part detail modal.
+6. **GitHub Integration** — Live public REST API (`tharun11178`), search/category filters, language stats, recent events, 10-min `sessionStorage` cache, plus separately attributed collaborative group project (`Prince-1010`).
+7. **Research & Publications** — Research interests, 5-state status legend, expandable `AMG-DM` entry.
+8. **Achievements & Hackathons** — Status filters keeping registrations/pending items distinct from awards.
+9. **Certificates** — Displays published certificates when added via Supabase CMS.
+10. **Education** — B.Tech CSE (AI & ML) timeline with placeholders for CGPA/coursework.
+11. **Contact** — Validated EmailJS form with honeypot spam check + social links.
 
-```text
-public/
-  certificates/             # Store verified certificates/proofs here
-  images/                   # Profile photo & og-placeholder.svg
-  projects/
-    careguide-ai/
-    federated-learning/
-    seva-x/
-    style-wellness/
-  favicon.svg
-  resume.pdf                # Placeholder PDF — replace with your real resume
-  robots.txt
-  sitemap.xml               # Replace YOUR-DOMAIN-HERE once deployed
-src/
-  components/               # Reusable UI, cards, timelines, modals, GitHub & form components
-  config/
-    github.ts               # Central personal GitHub config & collaborative attribution
-  data/                     # Editable portfolio content (profile, skills, projects, experience, etc.)
-  hooks/                    # useTheme, useActiveSection, useScrolled, useGitHubData
-  sections/                 # Page sections (below-the-fold sections lazy-loaded in App.tsx)
-  services/                 # githubService.ts, contactService.ts
-  types/                    # GitHub TypeScript interfaces
-  utils/                    # cn.ts, legacy github helper
-  App.tsx
-  index.css
-  main.tsx
-.env.example                # Public EmailJS env template
-vercel.json                 # SPA rewrite & security/cache headers
-```
+### Private Admin CMS (`/admin`)
+- Dashboard overview (6 live count cards)
+- Profile, About Me & Contact Information managers
+- Skills Management (8 categories, proficiency, reordering, draft/published)
+- Projects Management (cover/multi-screenshot upload, rich details, featured toggle, draft preview)
+- Experience, Education, Research, Achievements, Certificates CRUD + uploads
+- Resume Management (PDF upload, single active resume synced to profile)
+- Media Library (folders, 10 MB validation, inline rename, preview, copy URL, delete)
+- Website Settings (SEO title, description, canonical URL, OG image, contact & footer text)
 
-## Installation & Development
+## Local Development
 
 ```bash
 npm install
@@ -72,101 +45,109 @@ npm run dev
 
 > **Windows PowerShell note:** If `npm.ps1` is blocked by execution policy, use `npm.cmd` (e.g., `npm.cmd install`, `npm.cmd run dev`, `npm.cmd run build`).
 
-### Commands
-
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start local development server |
-| `npx tsc --noEmit -p tsconfig.app.json` | Run TypeScript type checks |
-| `npm run build` | Type-check (`tsc -b`) and build production bundle to `dist/` |
-| `npm run preview` | Preview the production `dist/` bundle locally |
+| `npm run dev` | Start Vite dev server |
+| `npx tsc --noEmit -p tsconfig.app.json` | TypeScript type checks |
+| `npm run build` | Type-check (`tsc -b`) and build to `dist/` |
+| `npm run preview` | Preview `dist/` locally |
 
-## Dynamic Portfolio CMS & Private Admin Dashboard (Supabase)
+## Environment Variables Checklist
 
-The project now includes a **two-experience architecture**:
+Copy `.env.example` to `.env` locally (`.env` is gitignored — never commit secrets). Configure the same values in **Vercel → Project Settings → Environment Variables**.
 
-- **Public Portfolio** (`/`) — displays **only published** content fetched from Supabase when configured (with automatic fallback to `src/data/*` until Supabase env vars are added).
-- **Private Admin Dashboard** (`/admin` and `/admin/login`) — lazy-loaded, protected by Supabase Auth + `public.admin_users` allowlist + PostgreSQL Row Level Security (RLS).
+| Variable | Required For | Where to Find |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | CMS & Admin Auth | Supabase → Project Settings → API → Project URL |
+| `VITE_SUPABASE_ANON_KEY` | CMS & Admin Auth | Supabase → Project Settings → API → `anon` / publishable key |
+| `VITE_EMAILJS_SERVICE_ID` | Live Contact Form Email | EmailJS → Email Services |
+| `VITE_EMAILJS_TEMPLATE_ID` | Live Contact Form Email | EmailJS → Email Templates |
+| `VITE_EMAILJS_PUBLIC_KEY` | Live Contact Form Email | EmailJS → Account → API Keys |
 
-### Setup Steps
+> **Security Warning:** All `VITE_*` variables are bundled into public browser JavaScript. **NEVER** put your Supabase `service_role` key, database password, or private SMTP secrets in `VITE_*` variables.
 
-1. Run SQL migrations in your Supabase **SQL Editor** in order:
+## Supabase Setup
+
+See [`supabase/README.md`](supabase/README.md) for the full guide:
+1. Disable public email sign-ups in Supabase Auth.
+2. Run migrations in order:
    - `supabase/migrations/001_portfolio_cms_schema.sql`
    - `supabase/migrations/002_seed_initial_data.sql`
-2. Disable public email sign-ups in **Supabase Auth → Providers → Email** so no public registration exists.
-3. Create your admin user in **Authentication → Users → Add user** and add its UUID to `public.admin_users` (full SQL in `supabase/README.md`).
-4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to `.env` (and Vercel Environment Variables). **Never put the `service_role` key in any `VITE_*` variable.**
+   - `supabase/migrations/003_storage_buckets_and_hardening.sql`
+3. Create your first admin user in **Authentication → Users** and insert its UUID into `public.admin_users`.
+4. Add Site URL and Redirect URLs in **Authentication → URL Configuration**.
 
-See [`supabase/README.md`](supabase/README.md) for the complete database, Storage, RLS, and admin account guide.
+## GitHub Push Workflow
 
-## Environment Variables & Contact Form Setup
-
-Copy `.env.example` to `.env` (`.env` is gitignored — never commit real `.env` files):
+Repository remote: `https://github.com/tharun11178/my-portfolio.git`
 
 ```bash
-cp .env.example .env
+git status
+git add .
+git commit -m "Complete portfolio CMS, Supabase migrations, and Vercel config"
+git push origin main
 ```
 
-```env
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-publishable-key-here
+Never force-push or commit `.env`.
 
-VITE_EMAILJS_SERVICE_ID=your_service_id_here
-VITE_EMAILJS_TEMPLATE_ID=your_template_id_here
-VITE_EMAILJS_PUBLIC_KEY=your_public_key_here
-```
+## Vercel Deployment Settings
 
-### EmailJS Steps
-
-1. Create an account at <https://www.emailjs.com/>.
-2. Add an email service and copy the **Service ID**.
-3. Create a template using these variables: `{{from_name}}`, `{{from_email}}`, `{{subject}}`, `{{message}}`, `{{reply_to}}`. Copy the **Template ID**.
-4. Copy your **Public Key** from *Account → API Keys*.
-5. Add all three values to `.env` locally and to your Vercel Project **Environment Variables** in production.
-6. Restart the dev server or trigger a rebuild/redeploy.
-
-> **Security:** All `VITE_*` variables are embedded into the public client bundle. Never place private API secrets, database passwords, or SMTP credentials in `VITE_*` variables.
-
-## GitHub Integration
-
-- **Personal account**: [`https://github.com/tharun11178`](https://github.com/tharun11178) (`src/config/github.ts`).
-- **API endpoints used** (unauthenticated public REST, 10-minute `sessionStorage` cache):
-  - `GET https://api.github.com/users/tharun11178`
-  - `GET https://api.github.com/users/tharun11178/repos?sort=updated&per_page=100`
-  - `GET https://api.github.com/users/tharun11178/events/public?per_page=8`
-- **Collaborative projects**: Repositories owned by teammates (e.g., `Prince-1010/Privacy-Preserving-Federated-Swarm-Intelligence`) are displayed strictly in `COLLABORATIVE_PROJECTS` with explicit attribution and are never counted toward Tharun's personal GitHub profile stats.
-
-## Deploying to Vercel
-
-This project is **ready for deployment** (it has **not** been deployed yet):
-
-1. Initialize Git (if not done already) and push this repository to GitHub:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial portfolio release"
-   git branch -M main
-   git remote add origin https://github.com/tharun11178/<your-repo-name>.git
-   git push -u origin main
-   ```
-2. Sign in at <https://vercel.com/> and click **Add New → Project**.
-3. Import your GitHub repository.
-4. Confirm settings (auto-detected via `vercel.json`):
+1. Sign in at <https://vercel.com/> → **Add New → Project**.
+2. Import `tharun11178/my-portfolio`.
+3. Confirm settings (auto-configured via `vercel.json`):
    - **Framework Preset**: Vite
+   - **Install Command**: `npm install`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
-5. Add your three `VITE_EMAILJS_*` values under **Environment Variables**.
-6. Click **Deploy**.
-7. After deployment, update the canonical URL comment in `index.html`, `public/robots.txt`, and `public/sitemap.xml` with your live URL.
+4. Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (and optional `VITE_EMAILJS_*`) in **Environment Variables**.
+5. Click **Deploy**.
+6. Copy your production URL into:
+   - **Supabase → Authentication → URL Configuration** (`Site URL` and `Redirect URLs`)
+   - `index.html` (uncomment `<link rel="canonical">`)
+   - `public/robots.txt` and `public/sitemap.xml`
 
-## Customization Checklist
+## Optional Custom Domain (Example: `tharunkumar.dev`)
 
-- Replace `public/resume.pdf` with your actual resume.
-- Add your real portrait to `public/images/profile.jpg` and set `avatarPath` in `src/data/profile.ts`.
-- Add your verified `linkedinUrl` and `email` in `src/data/profile.ts`.
-- Assign skill levels (`'comfortable'`, `'familiar'`, `'learning'`) in `src/data/skills.ts`.
-- Populate verified project links/screenshots in `src/data/projects.ts` and `public/projects/`.
-- Update internship details (`src/data/experience.ts`), research details (`src/data/research.ts`), achievement statuses (`src/data/achievements.ts`), and CGPA/coursework (`src/data/portfolio.ts`).
-- Optionally replace `public/images/og-placeholder.svg` with a custom PNG/JPG social preview image (`1200×630`).
-#   m y - p o r t f o l i o  
- 
+*Do not assume availability — check registration availability with a registrar first.*
+
+1. Purchase your chosen domain from a registrar (e.g., Cloudflare Registrar, Namecheap, Porkbun).
+2. In **Vercel → Project Settings → Domains**, add the domain (e.g., `example.dev` and `www.example.dev`).
+3. Configure the exact DNS records shown by Vercel (`A` record for apex `@` → `76.76.21.21`, `CNAME` for `www` → `cname.vercel-dns.com`, or follow Vercel's current prompt).
+4. Wait for DNS propagation — Vercel automatically provisions HTTPS (TLS).
+5. Update **Supabase → Authentication → URL Configuration** (`Site URL` + `Redirect URLs`) to include the new HTTPS domain.
+6. Update `canonical_url` in `/admin/settings`, `index.html`, `public/robots.txt`, and `public/sitemap.xml`.
+
+## Project Structure
+
+```text
+public/
+  certificates/
+  images/                   # og-placeholder.svg & real profile photo
+  projects/                 # federated-learning, careguide-ai, style-wellness, seva-x
+  favicon.svg
+  resume.pdf                # Placeholder — replace or upload via /admin/resume
+  robots.txt
+  sitemap.xml
+src/
+  components/               # Public UI + components/admin/
+  config/github.ts          # tharun11178 & collaborative attribution
+  contexts/                 # AuthContext, PortfolioDataContext
+  data/                     # Static fallback content
+  hooks/                    # useTheme, useActiveSection, useScrolled, useGitHubData
+  lib/supabase.ts           # Supabase anon client
+  pages/
+    PublicPortfolioPage.tsx
+    admin/                  # Login, Layout, Overview & 12 CMS manager views
+  sections/                 # Public portfolio sections
+  services/                 # cmsService, storageService, githubService, contactService
+  types/                    # cms.ts, github.ts
+  utils/                    # cn.ts, portfolioMappers.ts
+supabase/
+  migrations/
+    001_portfolio_cms_schema.sql
+    002_seed_initial_data.sql
+    003_storage_buckets_and_hardening.sql
+  README.md
+.env.example
+vercel.json
+```

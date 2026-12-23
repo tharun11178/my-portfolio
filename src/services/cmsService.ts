@@ -50,6 +50,16 @@ export async function listRows<T>(
   return (data ?? []) as T[]
 }
 
+export const PUBLIC_CMS_CACHE_KEY = 'tharun-portfolio-public-cms-v1'
+
+function invalidatePublicCache(): void {
+  try {
+    window.sessionStorage.removeItem(PUBLIC_CMS_CACHE_KEY)
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export async function createRow<T>(
   table: CmsTableName,
   payload: Record<string, unknown>,
@@ -64,6 +74,7 @@ export async function createRow<T>(
   if (error) {
     throw new Error(`Failed to create ${table} entry: ${error.message}`)
   }
+  invalidatePublicCache()
   return data as T
 }
 
@@ -83,6 +94,7 @@ export async function updateRow<T>(
   if (error) {
     throw new Error(`Failed to update ${table} entry: ${error.message}`)
   }
+  invalidatePublicCache()
   return data as T
 }
 
@@ -92,6 +104,7 @@ export async function deleteRow(table: CmsTableName, id: string): Promise<void> 
   if (error) {
     throw new Error(`Failed to delete ${table} entry: ${error.message}`)
   }
+  invalidatePublicCache()
 }
 
 export async function setRowStatus<T>(

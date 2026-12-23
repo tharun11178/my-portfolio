@@ -58,6 +58,7 @@ create policy "admin_users_self_read"
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at = now();
@@ -582,16 +583,20 @@ values (
     'image/jpeg',
     'image/png',
     'image/webp',
-    'image/svg+xml',
     'application/pdf'
   ]
 )
 on conflict (id) do nothing;
 
+-- Restrict storage.objects SELECT/LIST to authorized admins only.
+-- For public = true buckets, direct object CDN URLs still load for visitors,
+-- while anonymous users cannot enumerate/list filenames in the bucket.
 drop policy if exists "portfolio_media_public_read" on storage.objects;
-create policy "portfolio_media_public_read"
+drop policy if exists "portfolio_media_admin_read" on storage.objects;
+create policy "portfolio_media_admin_read"
   on storage.objects for select
-  using (bucket_id = 'portfolio-media');
+  to authenticated
+  using (bucket_id = 'portfolio-media' and public.is_admin());
 
 drop policy if exists "portfolio_media_admin_insert" on storage.objects;
 create policy "portfolio_media_admin_insert"
