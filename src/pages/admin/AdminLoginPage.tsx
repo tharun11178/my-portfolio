@@ -1,11 +1,21 @@
 import { ArrowLeft, AlertTriangle, Loader2, Lock, ShieldCheck } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 
 export function AdminLoginPage() {
   const { user, isAdmin, loading, configured, authError, signIn } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const requestedFrom =
+    location.state &&
+    typeof location.state === 'object' &&
+    'from' in location.state &&
+    typeof location.state.from === 'string' &&
+    location.state.from.startsWith('/admin') &&
+    location.state.from !== '/admin/login'
+      ? location.state.from
+      : '/admin'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -13,7 +23,7 @@ export function AdminLoginPage() {
   const [error, setError] = useState<string | null>(null)
 
   if (!loading && user && isAdmin) {
-    return <Navigate to="/admin" replace />
+    return <Navigate to={requestedFrom} replace />
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -27,7 +37,7 @@ export function AdminLoginPage() {
     const result = await signIn(email, password)
     setSubmitting(false)
     if (result.ok) {
-      navigate('/admin', { replace: true })
+      navigate(requestedFrom, { replace: true })
     } else {
       setError(result.error ?? 'Sign-in failed.')
     }

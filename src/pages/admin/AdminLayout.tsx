@@ -148,6 +148,7 @@ export function AdminLayout() {
           href="/"
           target="_blank"
           rel="noreferrer"
+          onClick={() => clearPublicPortfolioCache()}
           aria-label="View public site"
           className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border-subtle bg-card text-foreground"
         >

@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
@@ -62,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(isSupabaseConfigured)
   const [authError, setAuthError] = useState<string | null>(null)
+  const signingInRef = useRef(false)
 
   useEffect(() => {
     if (!supabase) {
@@ -73,38 +75,74 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const hydrate = async (nextSession: Session | null) => {
       if (!active) return
-      setSession(nextSession)
+
       if (!nextSession?.user) {
+        setSession(null)
         setIsAdmin(false)
         setLoading(false)
         return
       }
 
-      const check = await checkAdminAllowlist(nextSession.user.id)
-      if (!active) return
+      try {
+        const check = await checkAdminAllowlist(nextSession.user.id)
+        if (!active) return
 
-      if (!check.allowed) {
+        if (!check.allowed) {
+          setAuthError(
+            check.reason ??
+              'This account is not listed in public.admin_users. Only authorized administrators may access the dashboard.',
+          )
+          setIsAdmin(false)
+          setSession(null)
+          await supabase?.auth.signOut()
+        } else {
+          setAuthError(null)
+          setSession(nextSession)
+          setIsAdmin(true)
+        }
+      } catch (err: unknown) {
+        if (!active) return
         setAuthError(
-          check.reason ??
-            'This account is not listed in public.admin_users. Only authorized administrators may access the dashboard.',
+          err instanceof Error
+            ? `Unable to verify administrator session: ${err.message}`
+            : 'Unable to verify administrator session.',
         )
         setIsAdmin(false)
-        await supabase?.auth.signOut()
         setSession(null)
-      } else {
-        setAuthError(null)
-        setIsAdmin(true)
+      } finally {
+        if (active) setLoading(false)
       }
-      setLoading(false)
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      void hydrate(data.session)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (error) {
+          if (active) {
+            setAuthError(`Session check failed: ${error.message}`)
+            setSession(null)
+            setIsAdmin(false)
+            setLoading(false)
+          }
+          return
+        }
+        void hydrate(data.session)
+      })
+      .catch((err: unknown) => {
+        if (!active) return
+        setAuthError(
+          err instanceof Error ? `Session check failed: ${err.message}` : 'Session check failed.',
+        )
+        setSession(null)
+        setIsAdmin(false)
+        setLoading(false)
+      })
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      // Skip duplicate allowlist check while explicit signIn() is in progress
+      if (signingInRef.current) return
       void hydrate(nextSession)
     })
 
@@ -124,33 +162,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      signingInRef.current = true
       setAuthError(null)
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      })
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        })
 
-      if (error || !data.user) {
-        const message = error?.message || 'Invalid email or password.'
+        if (error || !data.user) {
+          const message = error?.message || 'Invalid email or password.'
+          setAuthError(message)
+          return { ok: false, error: message }
+        }
+
+        const check = await checkAdminAllowlist(data.user.id)
+        if (!check.allowed) {
+          await supabase.auth.signOut()
+          const message =
+            check.reason ??
+            'Unauthorized: This user is not registered as an administrator in public.admin_users.'
+          setAuthError(message)
+          setIsAdmin(false)
+          setSession(null)
+          return { ok: false, error: message }
+        }
+
+        setSession(data.session)
+        setIsAdmin(true)
+        setAuthError(null)
+        return { ok: true }
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Unable to sign in.'
         setAuthError(message)
         return { ok: false, error: message }
+      } finally {
+        signingInRef.current = false
+        setLoading(false)
       }
-
-      const check = await checkAdminAllowlist(data.user.id)
-      if (!check.allowed) {
-        await supabase.auth.signOut()
-        const message =
-          check.reason ??
-          'Unauthorized: This user is not registered as an administrator in public.admin_users.'
-        setAuthError(message)
-        setIsAdmin(false)
-        setSession(null)
-        return { ok: false, error: message }
-      }
-
-      setSession(data.session)
-      setIsAdmin(true)
-      return { ok: true }
     },
     [],
   )

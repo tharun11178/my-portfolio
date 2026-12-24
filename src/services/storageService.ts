@@ -143,11 +143,15 @@ export async function uploadMediaAsset(
     : ''
 
   if (options.folder === 'resumes' && options.isActiveResume) {
-    await client
+    const { error: resetError } = await client
       .from('media_assets')
       .update({ is_active_resume: false })
       .eq('folder', 'resumes')
       .eq('is_active_resume', true)
+    if (resetError) {
+      await client.storage.from(targetBucket).remove([storagePath])
+      throw new Error(`Failed to deactivate previous resume: ${resetError.message}`)
+    }
   }
 
   const { data, error: dbError } = await client
@@ -221,10 +225,13 @@ export async function deleteMediaAsset(asset: CmsMediaAsset): Promise<void> {
 
   // Keep primary profile's active_resume_url consistent if the active resume was removed
   if (asset.folder === 'resumes' && asset.is_active_resume) {
-    await client
+    const { error: profileError } = await client
       .from('profiles')
       .update({ active_resume_url: '/resume.pdf', active_resume_media_id: null })
       .eq('slug', 'primary')
+    if (profileError) {
+      throw new Error(`Resume deleted, but profile sync failed: ${profileError.message}`)
+    }
   }
 
   try {
@@ -260,13 +267,17 @@ export async function setActiveResumeAsset(assetId: string): Promise<CmsMediaAss
 
   const resume = data as CmsMediaAsset
 
-  await client
+  const { error: profileError } = await client
     .from('profiles')
     .update({
       active_resume_url: resume.public_url,
       active_resume_media_id: resume.id,
     })
     .eq('slug', 'primary')
+
+  if (profileError) {
+    throw new Error(`Resume activated, but profile sync failed: ${profileError.message}`)
+  }
 
   try {
     window.sessionStorage.removeItem('tharun-portfolio-public-cms-v1')

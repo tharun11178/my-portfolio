@@ -137,6 +137,18 @@ export async function fetchDashboardCounts(): Promise<DashboardCounts> {
     client.from('research').select('id', { count: 'exact', head: true }),
   ])
 
+  const firstError =
+    projectsTotal.error ||
+    projectsPublished.error ||
+    skillsTotal.error ||
+    experiencesTotal.error ||
+    certificatesTotal.error ||
+    researchTotal.error
+
+  if (firstError) {
+    throw new Error(`Failed to load dashboard counts: ${firstError.message}`)
+  }
+
   return {
     totalProjects: projectsTotal.count ?? 0,
     publishedProjects: projectsPublished.count ?? 0,
