@@ -1,6 +1,6 @@
 export { achievements, achievementStatuses } from './achievements'
 export { experiences } from './experience'
-export { featuredProjectPlaceholders, techPreviewItems } from './homepage'
+export { techPreviewItems } from './homepage'
 export { aboutContent, journeyMilestones } from './journey'
 export { navItems } from './navigation'
 export { educationItems } from './portfolio'
@@ -14,7 +14,6 @@ export type {
   AchievementStatus,
   EducationItem,
   ExperienceItem,
-  FeaturedPlaceholderProject,
   GitHubRepo,
   JourneyMilestone,
   NavItem,

@@ -40,15 +40,6 @@ export interface Profile {
   summary: string
 }
 
-export interface FeaturedPlaceholderProject {
-  id: string
-  slotLabel: string
-  title: string
-  category: string
-  summary: string
-  tags: readonly string[]
-}
-
 export interface TechPreviewItem {
   name: string
   group: string
